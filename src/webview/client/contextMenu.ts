@@ -97,7 +97,6 @@ export function layout(payload: Record<string, unknown>) {
   vscode.postMessage({ type: "layout", payload })
 }
 
-const NO_OUTLINE_IN_CSV = "CSV files can't store groups"
 
 /**
  * The row band a header operation applies to.
@@ -197,17 +196,19 @@ export function openRowMenu(row: number, x: number, y: number) {
         disabled: blocked,
         action: () => send("deleteRows", target.start, target.count),
       },
-      { label: "", separator: true },
-      {
-        label: `Group ${rowLabel(target)}`,
-        disabled: state.isCsv ? NO_OUTLINE_IN_CSV : blocked,
-        action: () => layout({ action: "group", axis: "row" }),
-      },
-      {
-        label: `Ungroup ${rowLabel(target)}`,
-        disabled: state.isCsv ? NO_OUTLINE_IN_CSV : blocked,
-        action: () => layout({ action: "ungroup", axis: "row" }),
-      },
+      ...(state.isCsv ? [] : [
+          { label: "", separator: true },
+          {
+            label: `Group ${rowLabel(target)}`,
+            disabled: blocked,
+            action: () => layout({ action: "group", axis: "row" }),
+          },
+          {
+            label: `Ungroup ${rowLabel(target)}`,
+            disabled: blocked,
+            action: () => layout({ action: "ungroup", axis: "row" }),
+          },
+      ]),
       { label: "", separator: true },
       {
         label: `Hide ${rowLabel(target)}`,
@@ -260,17 +261,17 @@ export function openColumnMenu(col: number, x: number, y: number) {
         disabled: blocked,
         action: () => send("deleteCols", target.start, target.count),
       },
-      { label: "", separator: true },
-      {
-        label: `Group ${colLabel(target)}`,
-        disabled: state.isCsv ? NO_OUTLINE_IN_CSV : undefined,
-        action: () => layout({ action: "group", axis: "col" }),
-      },
-      {
-        label: `Ungroup ${colLabel(target)}`,
-        disabled: state.isCsv ? NO_OUTLINE_IN_CSV : undefined,
-        action: () => layout({ action: "ungroup", axis: "col" }),
-      },
+      ...(state.isCsv ? [] : [
+          { label: "", separator: true },
+          {
+            label: `Group ${colLabel(target)}`,
+            action: () => layout({ action: "group", axis: "col" }),
+          },
+          {
+            label: `Ungroup ${colLabel(target)}`,
+            action: () => layout({ action: "ungroup", axis: "col" }),
+          },
+      ]),
       { label: "", separator: true },
       {
         label: `Hide ${colLabel(target)}`,
@@ -329,29 +330,33 @@ export function openCellMenu(x: number, y: number) {
         label: "Paste values only",
         action: () => clipboard("pasteValues"),
       },
-      { label: "", separator: true },
-      { label: "Insert link", action: () => vscode.postMessage({ type: "link" }) },
-      { label: "Insert note", action: () => vscode.postMessage({ type: "note" }) },
-      { label: "Conditional formatting…", action: () => vscode.postMessage({ type: "conditionalFormat" }) },
+      ...(state.isCsv ? [] : [
+          { label: "", separator: true },
+          { label: "Insert link", action: () => vscode.postMessage({ type: "link" }) },
+          { label: "Insert note", action: () => vscode.postMessage({ type: "note" }) },
+          { label: "Conditional formatting…", action: () => vscode.postMessage({ type: "conditionalFormat" }) },
+      ]),
       { label: "", separator: true },
       {
         label: "Clear contents",
         action: () =>
           vscode.postMessage({ type: "clipboard", payload: { action: "clear" } }),
       },
-      {
-        label: "Remove fill colour",
-        action: () =>
-          vscode.postMessage({ type: "style", payload: { type: "clearFill" } }),
-      },
-      {
-        label: "Clear formatting",
-        action: () =>
-          vscode.postMessage({
-            type: "style",
-            payload: { type: "clearFormat" },
-          }),
-      },
+      ...(state.isCsv ? [] : [
+          {
+            label: "Remove fill colour",
+            action: () =>
+              vscode.postMessage({ type: "style", payload: { type: "clearFill" } }),
+          },
+          {
+            label: "Clear formatting",
+            action: () =>
+              vscode.postMessage({
+                type: "style",
+                payload: { type: "clearFormat" },
+              }),
+          },
+      ]),
     ],
     x,
     y,

@@ -858,6 +858,8 @@ export class ExcelPanel {
     mode?: unknown
     wrap?: unknown
   }) {
+    // Keyboard shortcuts arrive here even though the buttons are hidden.
+    if (this._isCsv) return
     if (this._selection.length === 0) return
 
     const { originalIndices, rows } = this._processed()
@@ -1988,7 +1990,7 @@ export class ExcelPanel {
       if (written.has(key)) return
       written.add(key)
 
-      if (from) {
+      if (from && !this._isCsv) {
         const before = this._document.getStyle(this._sheetIndex, originalRow, col)
         if (JSON.stringify(before ?? null) !== JSON.stringify(from.style ?? null)) {
           edit.styles.push({ sheetIndex: this._sheetIndex, row: originalRow, col, before, after: from.style })

@@ -2,8 +2,16 @@
   "name": "sheetcraft",
   "displayName": "SheetCraft - Excel, CSV & Spreadsheet Editor",
   "description": "View and edit Excel (.xlsx, .xlsm), CSV and TSV files in VS Code with a Google Sheets-style spreadsheet grid: formatting, number formats, filters, sort, freeze panes, merge cells, grouping, find and replace, dropdowns and conditional formatting",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "publisher": "NoTeNo",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thanhnhan0974/SheetCraft-vs-ext.git"
+  },
+  "bugs": {
+    "url": "https://github.com/thanhnhan0974/SheetCraft-vs-ext/issues"
+  },
+  "homepage": "https://github.com/thanhnhan0974/SheetCraft-vs-ext#readme",
   "icon": "media/icon.png",
   "engines": {
     "vscode": "^1.75.0"
@@ -86,7 +94,7 @@
     "lint": "eslint src --ext ts",
     "pretest": "esbuild src/test/*.test.ts --bundle --outdir=out/test --platform=node --format=cjs --alias:vscode=./src/test/vscodeStub.ts --log-level=warning",
     "test": "node --test \"out/test/*.test.js\"",
-    "release:package": "npx --yes @vscode/vsce package --allow-missing-repository -o sheetcraft.vsix",
+    "release:package": "npx --yes @vscode/vsce package -o sheetcraft.vsix",
     "release:marketplace": "npx --yes @vscode/vsce publish --packagePath sheetcraft.vsix",
     "release:openvsx": "npx --yes ovsx publish sheetcraft.vsix",
     "release": "npm run release:package && npm run release:marketplace && npm run release:openvsx"

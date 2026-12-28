@@ -53,6 +53,8 @@ body {
 }
 
 .hidden { display: none !important; }
+/* CSV and TSV store text only, so tools whose result would be lost are hidden. */
+.toolbar.csv .fmt-only { display: none; }
 .spacer { flex: 1; }
 
 /* ------------------------------------------------------------------ toolbar */

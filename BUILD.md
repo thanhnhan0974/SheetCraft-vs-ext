@@ -89,8 +89,7 @@ npm run release:package
 Current `@vscode/vsce` needs **Node 20 or later**; on Node 18 it fails with
 `ReferenceError: File is not defined`.
 
-`package.json` has no `repository` field yet, so the script passes
-`--allow-missing-repository`. Add the repository URL once the fork has one.
+The source repository is <https://github.com/thanhnhan0974/SheetCraft-vs-ext>.
 
 ## Publishing a release
 

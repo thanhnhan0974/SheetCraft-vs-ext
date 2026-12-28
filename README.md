@@ -249,6 +249,10 @@ See BUILD.md for the architecture and packaging notes.
 
 Apache-2.0. See the LICENSE and NOTICE files.
 
+## Source and issues
+
+https://github.com/thanhnhan0974/SheetCraft-vs-ext ([report a problem](https://github.com/thanhnhan0974/SheetCraft-vs-ext/issues)).
+
 ## Credits
 
 Based on Excel Lite 2.1.3 by Rahul Raghunath Bodanki (Apache-2.0); see [NOTICE](NOTICE).

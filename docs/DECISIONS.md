@@ -37,7 +37,7 @@ Agents must not act on Proposed or Unresolved items.
 
 | ID | Question | Notes |
 |---|---|---|
-| U-01 | ~~Fork product name, publisher ID~~ (resolved 2026-12-16: SheetCraft, `NoTeNo`). Still open: repository URL and the Open VSX namespace | Blocks publishing only |
+| U-01 | ~~Fork product name, publisher ID~~ (resolved 2026-12-16: SheetCraft, `NoTeNo`). Repository resolved 2026-12-28: https://github.com/thanhnhan0974/SheetCraft-vs-ext. Still open: the Open VSX namespace | Blocks publishing only |
 | U-02 | Should upstream fixes be pulled regularly, or is the fork diverging fully? | Affects how much upstream structure to keep |
 | U-03 | Number-format rendering (F10): in scope for the next phases? | Not requested, but visible in every workbook with % or currency |
 | U-04 | Is horizontal virtualisation needed (F9)? | Decide after the NFR-6 benchmark |

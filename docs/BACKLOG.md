@@ -118,8 +118,7 @@ IDs; the vsix builds locally.
 
 Progress (2026-12-16): FORK-01, FORK-02 and FORK-03 are done for name
 "SheetCraft", publisher `NoTeNo`, version 1.0.0. `repository`/`bugs`/`homepage`
-are left out until the fork has a repository (packaging passes
-`--allow-missing-repository`). The README no longer embeds the upstream
+were added in 1.2.1. The README no longer embeds the upstream
 screenshots, which showed the old header-row UI.
 
 Release (2026-12-16): the user published 1.0.0 to the VS Code Marketplace.
@@ -133,8 +132,10 @@ editor, Windows 1258 find/filter mismatches, and backup keys piling up, plus
 what a data-preservation review found (F17–F20: editor re-typing text, mixed
 line endings, CSV quoting and short lines, XLSX undo). Not yet published.
 1.2.0 (2026-12-28) adds formula results for display (D-04), the multi-line
-editor (UX-03), tiled paste, and view-only pictures with View Image. Not yet
-packaged or published.
+editor (UX-03), tiled paste, and view-only pictures with View Image; published
+by the user (verification pending on 2026-12-28).
+1.2.1 (2026-12-28) hides the tools CSV and TSV files can't store. Not yet
+published.
 
 ## Phase 3: Save engine
 

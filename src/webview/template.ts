@@ -71,9 +71,9 @@ export const bodyHtml = `
         <button id="redoBtn" class="icon-btn" title="Redo (Ctrl+Y)" aria-label="Redo">${ICONS.redo}</button>
     </div>
 
-    <span class="divider"></span>
+    <span class="divider fmt-only"></span>
 
-    <div class="group">
+    <div class="group fmt-only">
         <button id="currencyBtn" class="icon-btn text-btn" title="Format as currency" aria-label="Format as currency">$</button>
         <button id="percentBtn" class="icon-btn text-btn" title="Format as percent" aria-label="Format as percent">%</button>
         <button id="decreaseDecimalsBtn" class="icon-btn text-btn small-text" title="Decrease decimal places" aria-label="Decrease decimal places">.0&#8592;</button>
@@ -81,9 +81,9 @@ export const bodyHtml = `
         <button id="numFmtBtn" class="icon-btn menu-btn text-btn small-text" title="More formats" aria-label="More formats" aria-haspopup="menu">123${ICONS.chevron}</button>
     </div>
 
-    <span class="divider"></span>
+    <span class="divider fmt-only"></span>
 
-    <div class="group font-group">
+    <div class="group font-group fmt-only">
         <input id="fontName" class="font-name" list="fontNames" spellcheck="false" maxlength="63" title="Font" aria-label="Font">
         <datalist id="fontNames">
             <option value="Arial"></option>
@@ -101,9 +101,9 @@ export const bodyHtml = `
         </datalist>
     </div>
 
-    <span class="divider"></span>
+    <span class="divider fmt-only"></span>
 
-    <div class="group font-group">
+    <div class="group font-group fmt-only">
         <button id="fontSizeDownBtn" class="icon-btn" title="Decrease font size" aria-label="Decrease font size">&#8722;</button>
         <input id="fontSize" class="font-size" type="number" min="1" max="409" step="0.5" list="fontSizes" title="Font size" aria-label="Font size">
         <datalist id="fontSizes">
@@ -112,17 +112,17 @@ export const bodyHtml = `
         <button id="fontSizeUpBtn" class="icon-btn" title="Increase font size" aria-label="Increase font size">+</button>
     </div>
 
-    <span class="divider"></span>
+    <span class="divider fmt-only"></span>
 
-    <div class="group">
+    <div class="group fmt-only">
         <button id="boldBtn" class="icon-btn text-btn" title="Bold (Ctrl+B)" aria-label="Bold"><b>B</b></button>
         <button id="italicBtn" class="icon-btn text-btn" title="Italic (Ctrl+I)" aria-label="Italic"><i>I</i></button>
         <button id="underlineBtn" class="icon-btn text-btn" title="Underline (Ctrl+U)" aria-label="Underline"><u>U</u></button>
     </div>
 
-    <span class="divider"></span>
+    <span class="divider fmt-only"></span>
 
-    <div class="group">
+    <div class="group fmt-only">
         <div class="split" title="Text colour">
             <button id="fontColorBtn" class="icon-btn split-main" aria-label="Apply text colour">
                 <span class="swatch-glyph">A</span>
@@ -145,9 +145,9 @@ export const bodyHtml = `
         </div>
     </div>
 
-    <span class="divider"></span>
+    <span class="divider fmt-only"></span>
 
-    <div class="group">
+    <div class="group fmt-only">
         <button id="alignLeftBtn" class="icon-btn" title="Align left" aria-label="Align left">${ICONS.alignLeft}</button>
         <button id="alignCenterBtn" class="icon-btn" title="Align centre" aria-label="Align centre">${ICONS.alignCenter}</button>
         <button id="alignRightBtn" class="icon-btn" title="Align right" aria-label="Align right">${ICONS.alignRight}</button>
@@ -158,19 +158,19 @@ export const bodyHtml = `
     <span class="divider"></span>
 
     <div class="group">
-        <button id="bordersBtn" class="icon-btn menu-btn" title="Borders" aria-label="Borders" aria-haspopup="menu">${ICONS.borders}${ICONS.chevron}</button>
-        <div class="split" title="Merge cells">
+        <button id="bordersBtn" class="icon-btn menu-btn fmt-only" title="Borders" aria-label="Borders" aria-haspopup="menu">${ICONS.borders}${ICONS.chevron}</button>
+        <div class="split fmt-only" title="Merge cells">
             <button id="mergeBtn" class="icon-btn split-main" aria-label="Merge cells">${ICONS.merge}</button>
             <button id="mergeMenuBtn" class="split-arrow" title="Merge options" aria-label="Merge options" aria-haspopup="menu">${ICONS.chevron}</button>
         </div>
         <button id="freezeBtn" class="icon-btn menu-btn" title="Freeze rows and columns" aria-label="Freeze" aria-haspopup="menu">${ICONS.freeze}${ICONS.chevron}</button>
-        <button id="groupBtn" class="icon-btn menu-btn" title="Group rows and columns" aria-label="Group" aria-haspopup="menu">${ICONS.group}${ICONS.chevron}</button>
+        <button id="groupBtn" class="icon-btn menu-btn fmt-only" title="Group rows and columns" aria-label="Group" aria-haspopup="menu">${ICONS.group}${ICONS.chevron}</button>
         <button id="filterBtn" class="icon-btn" title="Create a filter" aria-label="Create a filter" aria-pressed="false">${ICONS.filter}</button>
     </div>
 
     <span class="divider"></span>
 
-    <button id="clearFormatBtn" class="icon-btn" title="Clear formatting from the selection" aria-label="Clear formatting">${ICONS.clearFormat}</button>
+    <button id="clearFormatBtn" class="icon-btn fmt-only" title="Clear formatting from the selection" aria-label="Clear formatting">${ICONS.clearFormat}</button>
     <button id="findBtn" class="icon-btn" title="Find and replace (Ctrl+F)" aria-label="Find and replace">${ICONS.search}</button>
 
     <span class="spacer"></span>

@@ -121,6 +121,7 @@ window.addEventListener("message", (event) => {
 function handleInit(payload: InitPayload) {
   state.colCount = payload.colCount
   state.isCsv = payload.isCsv
+  document.querySelector(".toolbar")!.classList.toggle("csv", state.isCsv)
   state.encoding = payload.encoding
   state.frozenRows = payload.frozenRows
   state.frozenRowCount = payload.frozenRowCount

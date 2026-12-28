@@ -416,6 +416,17 @@ describe("end-to-end: clipboard", () => {
     document.dispose()
   })
 
+  test("formatting is ignored on a CSV, which can't store it", async () => {
+    const { panel, document } = await open((target) => writeText(target, "1,2\n"), ".csv")
+    panel.send("selection", { ranges: [{ startRow: 0, startCol: 0, endRow: 0, endCol: 0 }] })
+    panel.send("style", { type: "bold" })
+    panel.send("style", { type: "numFmt", numFmt: "0.00%" })
+    await flush()
+    assert.equal(document.hasUnsavedChanges, false)
+    assert.equal(document.activeSheet!.styles.size, 0)
+    document.dispose()
+  })
+
   test("paste understands quoted multi-line clipboard cells", async () => {
     const { panel, document } = await open(createRichWorkbook)
     harness.clipboardText = '"line one\nline two"\tplain'
