@@ -1,0 +1,146 @@
+{
+  "name": "sheetcraft",
+  "displayName": "SheetCraft - Excel, CSV & Spreadsheet Editor",
+  "description": "View and edit Excel (.xlsx, .xlsm), CSV and TSV files in VS Code with a Google Sheets-style spreadsheet grid: formatting, number formats, filters, sort, freeze panes, merge cells, grouping, find and replace, dropdowns and conditional formatting",
+  "version": "1.2.0",
+  "publisher": "NoTeNo",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Data Science",
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "sheetcraft.openViewer",
+        "title": "Open Viewer",
+        "category": "SheetCraft"
+      },
+      {
+        "command": "sheetcraft.reopenWithEncoding",
+        "title": "Reopen with Encoding...",
+        "category": "SheetCraft"
+      },
+      {
+        "command": "sheetcraft.saveChanges",
+        "title": "Save",
+        "category": "SheetCraft"
+      },
+      {
+        "command": "sheetcraft.saveAs",
+        "title": "Save As...",
+        "category": "SheetCraft"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "sheetcraft.openViewer",
+          "when": "resourceExtname == .xlsx || resourceExtname == .xlsm || resourceExtname == .csv || resourceExtname == .tsv",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "sheetcraft.openViewer",
+          "when": "resourceExtname == .xlsx || resourceExtname == .xlsm || resourceExtname == .csv || resourceExtname == .tsv",
+          "group": "navigation"
+        }
+      ]
+    },
+    "customEditors": [
+      {
+        "viewType": "sheetcraft.viewer",
+        "displayName": "SheetCraft",
+        "selector": [
+          {
+            "filenamePattern": "*.xlsx"
+          },
+          {
+            "filenamePattern": "*.xlsm"
+          },
+          {
+            "filenamePattern": "*.csv"
+          },
+          {
+            "filenamePattern": "*.tsv"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "npm run build:ext && npm run build:web",
+    "build:ext": "esbuild ./src/extension.ts --bundle --outfile=dist/extension.js --external:vscode --format=cjs --platform=node --minify",
+    "build:web": "esbuild ./src/webview/client/main.ts --bundle --outfile=dist/webview.js --format=iife --platform=browser --target=es2020 --minify",
+    "watch": "npm run build:ext -- --sourcemap --watch=forever & npm run build:web -- --sourcemap --watch=forever",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/webview/client",
+    "lint": "eslint src --ext ts",
+    "pretest": "esbuild src/test/*.test.ts --bundle --outdir=out/test --platform=node --format=cjs --alias:vscode=./src/test/vscodeStub.ts --log-level=warning",
+    "test": "node --test \"out/test/*.test.js\"",
+    "release:package": "npx --yes @vscode/vsce package --allow-missing-repository -o sheetcraft.vsix",
+    "release:marketplace": "npx --yes @vscode/vsce publish --packagePath sheetcraft.vsix",
+    "release:openvsx": "npx --yes ovsx publish sheetcraft.vsix",
+    "release": "npm run release:package && npm run release:marketplace && npm run release:openvsx"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/papaparse": "^5.5.2",
+    "@types/vscode": "^1.75.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "esbuild": "^0.19.8",
+    "eslint": "^8.55.0",
+    "typescript": "^5.3.2"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "fast-formula-parser": "^1.0.19",
+    "papaparse": "^5.5.3"
+  },
+  "license": "Apache-2.0",
+  "keywords": [
+    "excel",
+    "xlsx",
+    "xlsm",
+    "csv",
+    "tsv",
+    "spreadsheet",
+    "spreadsheet editor",
+    "spreadsheet viewer",
+    "excel viewer",
+    "excel editor",
+    "xlsx viewer",
+    "xlsx editor",
+    "csv viewer",
+    "csv editor",
+    "tsv viewer",
+    "google sheets",
+    "sheets",
+    "workbook",
+    "worksheet",
+    "table",
+    "table editor",
+    "grid",
+    "data viewer",
+    "data editor",
+    "filter",
+    "sort",
+    "freeze panes",
+    "merge cells",
+    "conditional formatting",
+    "office"
+  ],
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  }
+}

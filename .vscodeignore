@@ -1,0 +1,20 @@
+.vscode/**
+node_modules/**
+src/**
+out/**
+**/*.ts
+**/*.map
+.eslintrc.json
+.gitignore
+tsconfig.json
+*.vsix
+# README images are served from GitHub, not shipped in the package
+media/screenshots/**
+# Local tool state, never part of the extension
+.claude/**
+.cursor/**
+# Project docs for contributors, not users
+docs/**
+AGENTS.md
+CLAUDE.md
+BUILD.md
