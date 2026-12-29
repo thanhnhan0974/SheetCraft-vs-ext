@@ -5,6 +5,18 @@ All notable changes to SheetCraft are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.2.2 — 2026-12-29
+
+### Fixed
+
+- Ctrl+click and Shift+click on row numbers and column letters now select
+  several rows or columns. Delete acts on exactly those, as one undo step, and
+  copying them leaves out the gaps.
+- Right-clicking inside a selection no longer replaces it.
+- A copy could reach Google Sheets or Excel without formatting when the
+  clipboard refused the HTML or VS Code's own copy followed it. A copy too
+  large to carry formatting now says so.
+
 ## 1.2.1 — 2026-12-28
 
 ### Changed

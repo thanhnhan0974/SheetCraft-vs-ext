@@ -2,7 +2,7 @@
   "name": "sheetcraft",
   "displayName": "SheetCraft - Excel, CSV & Spreadsheet Editor",
   "description": "View and edit Excel (.xlsx, .xlsm), CSV and TSV files in VS Code with a Google Sheets-style spreadsheet grid: formatting, number formats, filters, sort, freeze panes, merge cells, grouping, find and replace, dropdowns and conditional formatting",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "publisher": "NoTeNo",
   "repository": {
     "type": "git",

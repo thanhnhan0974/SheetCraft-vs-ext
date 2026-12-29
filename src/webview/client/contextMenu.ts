@@ -12,6 +12,7 @@ let cutPending = false
 export function clipboard(action: "copy" | "cut" | "paste" | "pasteValues" | "clear") {
   vscode.postMessage({ type: "clipboard", payload: { action } })
   if (action === "copy" || action === "cut") {
+    state.richCopy = null
     state.copyRange = state.ranges[0] ? { ...state.ranges[0] } : null
     cutPending = action === "cut"
   } else if ((action === "paste" || action === "pasteValues") && cutPending) {
@@ -98,47 +99,28 @@ export function layout(payload: Record<string, unknown>) {
 }
 
 
-/**
- * The row band a header operation applies to.
- *
- * Only a *whole-row* selection (one spanning every column) counts as a
- * multi-row target. A plain cell range that happens to cover several rows would
- * otherwise silently turn "insert a row" into "insert five", and a full-row
- * selection spans all columns, which would do the same to column operations.
- */
-function selectedRowSpan(): { start: number; count: number } | null {
-  const fullRows = state.ranges.filter(
-    (range) =>
-      Math.min(range.startCol, range.endCol) === 0 &&
-      Math.max(range.startCol, range.endCol) >= state.colCount - 1,
-  )
-  if (fullRows.length === 0) return null
+type Block = { at: number; count: number }
 
-  let min = Infinity
-  let max = -Infinity
-  for (const range of fullRows) {
-    min = Math.min(min, range.startRow, range.endRow)
-    max = Math.max(max, range.startRow, range.endRow)
+/** The fully selected rows or columns, as sorted runs that don't touch. */
+function selectedBlocks(axis: "row" | "col"): Block[] {
+  const last = (axis === "row" ? state.colCount : state.totalRows) - 1
+  const spans = state.ranges
+    .map((r) => {
+      const rows = [Math.min(r.startRow, r.endRow), Math.max(r.startRow, r.endRow)]
+      const cols = [Math.min(r.startCol, r.endCol), Math.max(r.startCol, r.endCol)]
+      const [along, across] = axis === "row" ? [rows, cols] : [cols, rows]
+      return across[0] === 0 && across[1] >= last ? along : null
+    })
+    .filter((span): span is number[] => span !== null)
+    .sort((a, b) => a[0] - b[0])
+  const blocks: Block[] = []
+  for (const [from, to] of spans) {
+    const previous = blocks[blocks.length - 1]
+    if (previous && from <= previous.at + previous.count) {
+      previous.count = Math.max(previous.count, to - previous.at + 1)
+    } else blocks.push({ at: from, count: to - from + 1 })
   }
-  return { start: min, count: max - min + 1 }
-}
-
-/** The column band a header operation applies to; whole columns only. */
-function selectedColSpan(): { start: number; count: number } | null {
-  const fullCols = state.ranges.filter(
-    (range) =>
-      Math.min(range.startRow, range.endRow) === 0 &&
-      Math.max(range.startRow, range.endRow) >= state.totalRows - 1,
-  )
-  if (fullCols.length === 0) return null
-
-  let min = Infinity
-  let max = -Infinity
-  for (const range of fullCols) {
-    min = Math.min(min, range.startCol, range.endCol)
-    max = Math.max(max, range.startCol, range.endCol)
-  }
-  return { start: min, count: max - min + 1 }
+  return blocks
 }
 
 const plural = (count: number, noun: string) =>
@@ -169,12 +151,12 @@ function indices(target: { start: number; count: number }): number[] {
 }
 
 export function openRowMenu(row: number, x: number, y: number) {
-  const span = selectedRowSpan()
-  // Right-clicking outside the selection acts on the row under the cursor.
-  const target =
-    span && row >= span.start && row < span.start + span.count
-      ? span
-      : { start: row, count: 1 }
+  const blocks = selectedBlocks("row")
+  // Right-clicking outside the selection acts on the one under the cursor.
+  const hit = blocks.find((b) => row >= b.at && row < b.at + b.count)
+  const target = hit ? { start: hit.at, count: hit.count } : { start: row, count: 1 }
+  const doomed = hit ? blocks : [{ at: row, count: 1 }]
+  const total = doomed.reduce((sum, b) => sum + b.count, 0)
   const blocked = state.canEditStructure ? undefined : SORTED_OR_FILTERED
 
   build(
@@ -192,9 +174,9 @@ export function openRowMenu(row: number, x: number, y: number) {
       },
       { label: "", separator: true },
       {
-        label: `Delete ${plural(target.count, "row")}`,
+        label: `Delete ${plural(total, "row")}`,
         disabled: blocked,
-        action: () => send("deleteRows", target.start, target.count),
+        action: () => vscode.postMessage({ type: "structural", payload: { kind: "deleteRows", blocks: doomed } }),
       },
       ...(state.isCsv ? [] : [
           { label: "", separator: true },
@@ -235,11 +217,12 @@ export function openRowMenu(row: number, x: number, y: number) {
 }
 
 export function openColumnMenu(col: number, x: number, y: number) {
-  const span = selectedColSpan()
-  const target =
-    span && col >= span.start && col < span.start + span.count
-      ? span
-      : { start: col, count: 1 }
+  const blocks = selectedBlocks("col")
+  // Right-clicking outside the selection acts on the one under the cursor.
+  const hit = blocks.find((b) => col >= b.at && col < b.at + b.count)
+  const target = hit ? { start: hit.at, count: hit.count } : { start: col, count: 1 }
+  const doomed = hit ? blocks : [{ at: col, count: 1 }]
+  const total = doomed.reduce((sum, b) => sum + b.count, 0)
   const blocked = state.canEditStructure ? undefined : SORTED_OR_FILTERED
 
   build(
@@ -257,9 +240,9 @@ export function openColumnMenu(col: number, x: number, y: number) {
       },
       { label: "", separator: true },
       {
-        label: `Delete ${plural(target.count, "column")}`,
+        label: `Delete ${plural(total, "column")}`,
         disabled: blocked,
-        action: () => send("deleteCols", target.start, target.count),
+        action: () => vscode.postMessage({ type: "structural", payload: { kind: "deleteCols", blocks: doomed } }),
       },
       ...(state.isCsv ? [] : [
           { label: "", separator: true },

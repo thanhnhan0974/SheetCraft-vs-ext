@@ -134,8 +134,11 @@ line endings, CSV quoting and short lines, XLSX undo). Not yet published.
 1.2.0 (2026-12-28) adds formula results for display (D-04), the multi-line
 editor (UX-03), tiled paste, and view-only pictures with View Image; published
 by the user (verification pending on 2026-12-28).
-1.2.1 (2026-12-28) hides the tools CSV and TSV files can't store. Not yet
-published.
+1.2.1 (2026-12-28) hides the tools CSV and TSV files can't store; published by
+the user.
+1.2.2 (2026-12-29) fixes Ctrl/Shift selection of rows and columns and makes a
+copy keep its formatting more reliably (not reproduced in real VS Code; to be
+confirmed by the user). Not yet published.
 
 ## Phase 3: Save engine
 

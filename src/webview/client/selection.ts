@@ -107,26 +107,36 @@ export function extendSelection(row: number, col: number) {
   refreshSelectionClasses()
 }
 
-export function selectRow(row: number) {
-  state.ranges = [
-    { startRow: row, startCol: 0, endRow: row, endCol: state.colCount - 1 },
-  ]
-  state.anchor = { r: row, c: 0 }
-  state.cursor = { r: row, c: 0 }
-  state.activeRangeIndex = 0
+/** Click, Shift+click (from the anchor) or Ctrl+click (add, remove) on a header. */
+function selectLine(axis: "row" | "col", index: number, shiftKey: boolean, ctrlKey: boolean) {
+  const point = axis === "row" ? { r: index, c: 0 } : { r: 0, c: index }
+  const from = shiftKey && state.anchor ? (axis === "row" ? state.anchor.r : state.anchor.c) : index
+  const range = normalise(
+    axis === "row"
+      ? { startRow: from, startCol: 0, endRow: index, endCol: state.colCount - 1 }
+      : { startRow: 0, startCol: from, endRow: state.totalRows - 1, endCol: index },
+  )
+  if (ctrlKey && !shiftKey) {
+    const existing = state.ranges.findIndex((other) => JSON.stringify(normalise(other)) === JSON.stringify(range))
+    if (existing >= 0) state.ranges.splice(existing, 1)
+    else state.ranges.push(range)
+    state.activeRangeIndex = state.ranges.length - 1
+  } else {
+    state.ranges = [range]
+    state.activeRangeIndex = 0
+  }
+  if (!shiftKey || !state.anchor) state.anchor = point
+  state.cursor = point
   refreshSelectionClasses()
   postSelection()
 }
 
-export function selectColumn(col: number) {
-  state.ranges = [
-    { startRow: 0, startCol: col, endRow: state.totalRows - 1, endCol: col },
-  ]
-  state.anchor = { r: 0, c: col }
-  state.cursor = { r: 0, c: col }
-  state.activeRangeIndex = 0
-  refreshSelectionClasses()
-  postSelection()
+export function selectRow(row: number, shiftKey = false, ctrlKey = false) {
+  selectLine("row", row, shiftKey, ctrlKey)
+}
+
+export function selectColumn(col: number, shiftKey = false, ctrlKey = false) {
+  selectLine("col", col, shiftKey, ctrlKey)
 }
 
 export function selectAll() {

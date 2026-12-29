@@ -1182,6 +1182,8 @@ export class ExcelPanel {
     kind: StructuralKind
     at?: number
     count?: number
+    /** Deletes only: several separate runs, removed as one undo step. */
+    blocks?: { at?: number; count?: number }[]
   }) {
     const kind = payload?.kind
     if (
@@ -1205,40 +1207,50 @@ export class ExcelPanel {
     const sheet = this._document.activeSheet
     if (!sheet) return
 
-    const limit = isRowOp ? sheet.rows.length : sheet.colCount
-    let at = Math.max(0, Number(payload.at) || 0)
-    let count = Math.max(1, Number(payload.count) || 1)
+    const deleting = kind.startsWith("delete")
+    const blocks = deleting && Array.isArray(payload.blocks) ? payload.blocks : [payload]
+    const ops: { at: number; count: number }[] = []
+    let removed = 0
+    let limit = 0
+    for (const block of [...blocks].sort((a, b) => Number(b.at) - Number(a.at))) {
+      limit = isRowOp ? sheet.rows.length : sheet.colCount
+      let at = Math.max(0, Number(block.at) || 0)
+      let count = Math.max(1, Number(block.count) || 1)
 
-    if (isRowOp) {
-      // Rows arrive as view rows; collapsed groups make those differ from
-      // sheet rows even without a sort or filter.
-      const { originalIndices } = this._processed()
-      const first = originalIndices[at]
-      if (kind === "deleteRows") {
-        const last = originalIndices[Math.min(at + count, originalIndices.length) - 1]
-        if (first === undefined || last === undefined) return
-        count = last - first + 1
+      if (isRowOp) {
+        // Rows arrive as view rows; collapsed groups make those differ from
+        // sheet rows even without a sort or filter.
+        const { originalIndices } = this._processed()
+        const first = originalIndices[at]
+        if (kind === "deleteRows") {
+          const last = originalIndices[Math.min(at + count, originalIndices.length) - 1]
+          if (first === undefined || last === undefined) return
+          count = last - first + 1
+        }
+        at = first ?? limit
       }
-      at = first ?? limit
-    }
-    at = Math.min(at, limit)
+      at = Math.min(at, limit)
 
-    if (kind === "deleteRows" || kind === "deleteCols") {
-      if (at >= limit) return
-      // Never leave a sheet with no columns at all.
-      if (kind === "deleteCols" && count >= sheet.colCount) {
-        vscode.window.showWarningMessage("A sheet must keep at least one column.")
+      if (kind === "deleteRows" || kind === "deleteCols") {
+        if (at >= limit) return
+        // Never leave a sheet with no columns at all.
+        removed += count
+        if (kind === "deleteCols" && removed >= sheet.colCount) {
+          vscode.window.showWarningMessage("A sheet must keep at least one column.")
+          return
+        }
+      }
+
+      const span = kind.startsWith("delete") ? Math.min(count, limit - at) : count
+      if (splitsMerge(sheet.layout.merges, kind, at, span)) {
+        vscode.window.showWarningMessage(
+          "This would split merged cells, which isn't supported yet.",
+        )
         return
       }
+      ops.push({ at, count: deleting ? Math.min(count, limit - at) : count })
     }
-
-    const span = kind.startsWith("delete") ? Math.min(count, limit - at) : count
-    if (splitsMerge(sheet.layout.merges, kind, at, span)) {
-      vscode.window.showWarningMessage(
-        "This would split merged cells, which isn't supported yet.",
-      )
-      return
-    }
+    if (ops.length === 0) return
 
     const edit = emptyEdit(
       {
@@ -1248,12 +1260,7 @@ export class ExcelPanel {
         deleteCols: "Delete columns",
       }[kind],
     )
-    edit.structural.push({
-      sheetIndex: this._sheetIndex,
-      kind,
-      at,
-      count: Math.min(count, kind.startsWith("delete") ? limit - at : count),
-    })
+    for (const op of ops) edit.structural.push({ sheetIndex: this._sheetIndex, kind, ...op })
 
     this._selection = []
     this._commit(edit)
@@ -1863,18 +1870,30 @@ export class ExcelPanel {
     const selected = new Set<string>()
     this._forEachSelectedCell(rows, (row, col) => selected.add(`${row},${col}`))
 
+    // Separate rows or columns that line up are copied side by side, as in
+    // Sheets; any other shape goes out as its bounding box.
+    const sorted = (part: number) =>
+      [...new Set([...selected].map((key) => Number(key.split(",")[part])))].sort((a, b) => a - b)
+    let copyRows = sorted(0)
+    let copyCols = sorted(1)
+    if (selected.size !== copyRows.length * copyCols.length) {
+      const span = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+      copyRows = span(minRow, maxRow)
+      copyCols = span(minCol, maxCol)
+    }
+
     const lines: string[] = []
     const edit = emptyEdit("Cut")
     const cells: ClipCell[][] = []
     const htmlCells: HtmlCell[][] = []
 
-    for (let row = minRow; row <= maxRow; row++) {
+    for (const row of copyRows) {
       const fields: string[] = []
       const clipRow: ClipCell[] = []
       const htmlRow: HtmlCell[] = []
       cells.push(clipRow)
       htmlCells.push(htmlRow)
-      for (let col = minCol; col <= maxCol; col++) {
+      for (const col of copyCols) {
         const inSelection = selected.has(`${row},${col}`)
         const value = inSelection ? (rows[row]?.[col] ?? null) : null
         const style = inSelection ? this._styleLookup(originalIndices[row], col) : undefined
@@ -1908,21 +1927,23 @@ export class ExcelPanel {
     internalClip = { text, cells, cut: isCut }
     // The host clipboard API takes text only, so the webview adds the HTML
     // that carries merges and formats to Sheets and Excel.
-    if ((maxRow - minRow + 1) * (maxCol - minCol + 1) <= HTML_CELL_LIMIT) {
+    if (copyRows.length * copyCols.length <= HTML_CELL_LIMIT) {
+      // Merges and sizes, renumbered to the rows and columns actually copied.
       const merges = this._viewMerges(viewOf, (top, bottom) => bottom >= minRow && top <= maxRow)
-        .filter((m) => m.right >= minCol && m.left <= maxCol)
-        .map((m) => ({
-          top: Math.max(m.top, minRow) - minRow,
-          bottom: Math.min(m.bottom, maxRow) - minRow,
-          left: Math.max(m.left, minCol) - minCol,
-          right: Math.min(m.right, maxCol) - minCol,
-        }))
+        .map((m) => {
+          const rowsIn = copyRows.flatMap((row, i) => (row >= m.top && row <= m.bottom ? [i] : []))
+          const colsIn = copyCols.flatMap((col, i) => (col >= m.left && col <= m.right ? [i] : []))
+          return { top: rowsIn[0], bottom: rowsIn[rowsIn.length - 1], left: colsIn[0], right: colsIn[colsIn.length - 1] }
+        })
+        .filter((m) => m.top !== undefined && m.left !== undefined)
       const layout = this._layout
-      const colWidths: (number | undefined)[] = []
-      for (let col = minCol; col <= maxCol; col++) colWidths.push(layout?.colWidths.get(col))
-      const rowHeights: (number | undefined)[] = []
-      for (let row = minRow; row <= maxRow; row++) rowHeights.push(layout?.rowHeights.get(originalIndices[row]))
+      const colWidths = copyCols.map((col) => layout?.colWidths.get(col))
+      const rowHeights = copyRows.map((row) => layout?.rowHeights.get(originalIndices[row]))
       this._post("clipboardWrite", { text, html: clipboardHtml(htmlCells, merges, colWidths, rowHeights) })
+    } else {
+      vscode.window.showWarningMessage(
+        `Copied values only: formatting is kept for up to ${HTML_CELL_LIMIT.toLocaleString("en-US")} cells.`,
+      )
     }
     // History is recorded *after* reading the values but before they are
     // applied, so undo restores what was cut.

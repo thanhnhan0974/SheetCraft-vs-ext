@@ -49,6 +49,8 @@ export const state = {
   sort: null as InitPayload["sort"],
   canEditStructure: true,
   isCsv: false,
+  /** The last copy from the grid, until the next one. */
+  richCopy: null as { text: string; html: string } | null,
   encoding: undefined as string | undefined,
   /** Frozen view rows (rendered in the sticky header) and frozen columns. */
   frozenRows: 0,

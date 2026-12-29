@@ -5,10 +5,10 @@
 - Runner: `node:test`. `npm run pretest` bundles `src/test/*.test.ts` with
   esbuild and aliases `vscode` to `src/test/vscodeStub.ts`. `fakePanel.ts`
   plays the webview.
-- 313 tests (159 at the fork point, plus Phase 1 regressions, `layout`, and the
+- 315 tests (159 at the fork point, plus Phase 1 regressions, `layout`, and the
   Sheets-feature batches: `numberFormat`, `references`, `fill`, `validation`,
   `conditionalFormat`, `encoding`, `calc`, `tempImages` and integration round
-  trips), all passing on 2026-12-28 (run as `node --test
+  trips), all passing on 2026-12-29 (run as `node --test
   out/test/*.test.js` on Node 18; `npm test` itself needs Node ≥ 21 because of
   the quoted glob, finding F7).
 - Coverage: pure logic (`grid`, `model`, `search`, `structural`), host/panel

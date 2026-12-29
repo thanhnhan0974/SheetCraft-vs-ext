@@ -515,6 +515,11 @@ function elementFrom(event: Event): HTMLElement | null {
 dom.grid.addEventListener("mousedown", (event) => {
   const target = elementFrom(event)
   if (!target) return
+  // A right-click leaves the selection to the context menu.
+  if (event.button === 2) {
+    event.preventDefault()
+    return
+  }
   if (target.closest(".col-resizer, .row-resizer")) {
     beginResize(event, target.closest(".col-resizer, .row-resizer") as HTMLElement)
     return
@@ -555,12 +560,12 @@ dom.grid.addEventListener("mousedown", (event) => {
 
   const rowHeader = target.closest<HTMLElement>("td.row-header")
   if (rowHeader) {
-    selectRow(Number(rowHeader.dataset.row))
+    selectRow(Number(rowHeader.dataset.row), event.shiftKey, event.ctrlKey || event.metaKey)
     return
   }
 
   const header = target.closest<HTMLElement>("th[data-col]")
-  if (header) selectColumn(Number(header.dataset.col))
+  if (header) selectColumn(Number(header.dataset.col), event.shiftKey, event.ctrlKey || event.metaKey)
 })
 
 dom.grid.addEventListener("contextmenu", (event) => {
@@ -893,16 +898,33 @@ function stepSheet(delta: number) {
 
 /**
  * Put the copy on the clipboard as text and HTML. The host already wrote the
- * text, so a webview without the async clipboard API still copies values.
+ * text, so if both ways fail Sheets and Excel still get the values.
  */
-function writeRichClipboard({ text, html }: { text: string; html: string }) {
-  if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") return
+function writeRichClipboard(copy: { text: string; html: string }) {
+  state.richCopy = copy
+  // The copy event below fills the clipboard when the async API can't.
+  const fallback = () => {
+    if (document.execCommand("copy")) return
+    vscode.postMessage({ type: "error", payload: { message: "Copied without formatting: clipboard refused" } })
+  }
+  if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") return fallback()
   const item = new ClipboardItem({
-    "text/plain": new Blob([text], { type: "text/plain" }),
-    "text/html": new Blob([html], { type: "text/html" }),
+    "text/plain": new Blob([copy.text], { type: "text/plain" }),
+    "text/html": new Blob([copy.html], { type: "text/html" }),
   })
-  navigator.clipboard.write([item]).catch(() => undefined)
+  navigator.clipboard.write([item]).catch(fallback)
 }
+
+// VS Code also runs its own copy command in the webview; it must not replace
+// the formatted copy with the page's (empty) DOM selection.
+document.addEventListener("copy", (event) => {
+  const tag = elementFrom(event)?.tagName ?? ""
+  if (!state.richCopy || editor || ["INPUT", "TEXTAREA"].includes(tag)) return
+  if (!window.getSelection()?.isCollapsed) return
+  event.clipboardData?.setData("text/plain", state.richCopy.text)
+  event.clipboardData?.setData("text/html", state.richCopy.html)
+  event.preventDefault()
+})
 
 document.addEventListener("keydown", (event) => {
   if (editor) return

@@ -427,6 +427,35 @@ describe("end-to-end: clipboard", () => {
     document.dispose()
   })
 
+  test("separate rows copy without the gap and delete as one step", async () => {
+    const { panel, document, filePath } = await open(createRichWorkbook)
+    const before = visibleRows(panel).map((row) => row[0])
+    const events: any[] = []
+    document.onDidChangeDocument((event) => events.push(event))
+    const row = (at: number) => ({ startRow: at, startCol: 0, endRow: at, endCol: 7 })
+    panel.send("selection", { ranges: [row(1), row(3)] })
+    panel.send("clipboard", { action: "copy" })
+    await flush()
+    assert.deepEqual(
+      harness.clipboardText.split("\n").map((line) => line.split("\t")[0]),
+      [before[1], before[3]],
+    )
+    panel.send("structural", { kind: "deleteRows", blocks: [{ at: 1, count: 1 }, { at: 3, count: 1 }] })
+    await flush()
+    await refetch(panel)
+    assert.deepEqual(visibleRows(panel).map((r) => r[0]), [before[0], before[2], before[4]])
+    assert.equal(events.length, 1)
+    const firstColumn = async () => {
+      await document.save({ isCancellationRequested: false } as never)
+      const saved = (await readWorkbook(filePath)).getWorksheet("Data")!
+      return [1, 2, 3, 4, 5].map((r) => String(saved.getCell(r, 1).value ?? ""))
+    }
+    assert.deepEqual(await firstColumn(), [before[0], before[2], before[4], "", ""])
+    events[0].undo()
+    assert.deepEqual(await firstColumn(), before)
+    document.dispose()
+  })
+
   test("paste understands quoted multi-line clipboard cells", async () => {
     const { panel, document } = await open(createRichWorkbook)
     harness.clipboardText = '"line one\nline two"\tplain'

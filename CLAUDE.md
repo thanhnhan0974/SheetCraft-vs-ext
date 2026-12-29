@@ -4,7 +4,7 @@ Instructions for Claude Code sessions in this repository.
 
 ## Project
 
-**SheetCraft** (`NoTeNo.sheetcraft`, version 1.2.1), based on
+**SheetCraft** (`NoTeNo.sheetcraft`, version 1.2.2), based on
 Excel Lite 2.1.3 (Apache-2.0, see `NOTICE`). It is a VS Code custom editor for
 `.xlsx`, `.xlsm`, `.csv` and `.tsv`, evolving toward a fuller spreadsheet
 editor with Google Sheets as the UX reference. Scope and boundaries:

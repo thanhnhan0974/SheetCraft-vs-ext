@@ -13,7 +13,7 @@ It is not a full Excel replacement.
 | | |
 |---|---|
 | Based on | Excel Lite 2.1.3 (Apache-2.0); see `NOTICE` |
-| Status | Independently maintained as **SheetCraft** (`NoTeNo.sheetcraft`), version 1.2.1 (1.0.0 first released 2026-12-16; D-01, D-02). Repository: https://github.com/thanhnhan0974/SheetCraft-vs-ext. 1.2.0 was published by the user on 2026-12-28 (verification pending then); not on Open VSX |
+| Status | Independently maintained as **SheetCraft** (`NoTeNo.sheetcraft`), version 1.2.2 (1.0.0 first released 2026-12-16; D-01, D-02). Repository: https://github.com/thanhnhan0974/SheetCraft-vs-ext. 1.2.1 was published by the user on 2026-12-28; not on Open VSX |
 | License | Apache-2.0, kept. Upstream attribution is in `README.md` (Credits), `NOTICE` and `CHANGELOG.md`; modified upstream source files carry a first-line change notice (Apache-2.0 §4(b)) |
 
 ## Target users
@@ -36,7 +36,7 @@ It is not a full Excel replacement.
 | `.xls` (BIFF) | Refused with a message | – | Out of scope |
 | `.ods`, `.xlsb`, `.numbers` | No | No | Out of scope |
 
-## Current capabilities (verified, 1.2.1)
+## Current capabilities (verified, 1.2.2)
 
 - Virtualised grid (vertical only) with multi-sheet tabs; sheets can be added,
   renamed, duplicated, deleted, moved, hidden and coloured.

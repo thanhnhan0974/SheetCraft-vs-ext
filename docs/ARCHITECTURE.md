@@ -66,7 +66,7 @@ graph TD
 | `fill.ts` | Fill series: two or more numbers continue their step, anything else repeats | Used by the fill handle, Ctrl+D, Ctrl+R |
 | `encoding.ts` | Decodes CSV/TSV bytes (BOM, valid UTF-8, then `files.encoding`, Japanese by kana, Windows 1252) with `TextDecoder` (Windows 1258 then NFC-composed), and encodes them back through a table inverted from the decoder, splitting letter-plus-marks clusters the table lacks | No dependency. Unencodable characters throw rather than vanish. Characters a legacy encoding lists twice are written at the code WHATWG and Windows use, so a file using the other copy (NEC row 13 in Shift JIS, for example) changes those bytes, not the text |
 | `validation.ts` | Collapses ExcelJS's per-cell list rules into column runs; resolves a list's items (`"a,b"` or a range) | Read-only: rules are neither edited nor shifted |
-| `clipboardHtml.ts` | Builds the `text/html` table of a copy: merges as colspan/rowspan, fonts, colours, alignment, wrap, borders, sizes | The host API writes text only, so the panel posts `clipboardWrite` and the webview writes text + HTML with `navigator.clipboard.write`; skipped above 100,000 cells |
+| `clipboardHtml.ts` | Builds the `text/html` table of a copy: merges as colspan/rowspan, fonts, colours, alignment, wrap, borders, sizes | The host API writes text only, so the panel posts `clipboardWrite` and the webview writes text + HTML with `navigator.clipboard.write`; skipped above 100,000 cells. The webview keeps the last copy and fills it in on any later `copy` event, which is also the fallback when the async write is refused |
 | `conditionalFormat.ts` | Display style of conditional-format rules (cellIs with constants, text rules, colour scales); shifts rule ranges and formulas on insert/delete | Rules live in `SheetLayout.conditionalFormats` in ExcelJS's shape; expression/top-10/data bars/icon sets are kept but not drawn |
 | `grid.ts` | Pure filtering (values, condition, colour), stable type-aware sort, aggregates | Shared by host and tests |
 | `model.ts` | `CellValue` union, `formatCellDisplay` / `formatCellEdit`, `coerceInput`, colour sanitising | Single source of truth for display text |
@@ -190,7 +190,7 @@ marked dirty, so undoing back to the original state still leaves the document
 
 `node:test` with esbuild bundles. `vscode` is aliased to
 `src/test/vscodeStub.ts`, and `fakePanel.ts` simulates a webview. There are
-313 tests across `activation`, `calc`, `clipboardHtml`, `conditionalFormat`, `encoding`, `fill`, `grid`, `integration`, `integrity`, `layout`,
+315 tests across `activation`, `calc`, `clipboardHtml`, `conditionalFormat`, `encoding`, `fill`, `grid`, `integration`, `integrity`, `layout`,
 `numberFormat`, `paste`, `references`, `roundtrip`, `structural`, `tempImages`, `validation` and `webviewCsp`. There is **no** real-VS-Code or browser test of
 the webview client (rendering, keyboard, mouse).
 

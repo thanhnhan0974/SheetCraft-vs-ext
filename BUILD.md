@@ -45,7 +45,7 @@ They are type-checked separately, because only the webview may touch the DOM:
   npm run watch
   ```
 
-- **Tests** — 313 unit, round-trip and end-to-end tests:
+- **Tests** — 315 unit, round-trip and end-to-end tests:
 
   ```bash
   npm run pretest && node --test out/test/*.test.js

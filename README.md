@@ -149,6 +149,7 @@ override in the toolbar's ⋯ menu.
 | `Shift` + movement | Extend the selection |
 | `Ctrl`/`Cmd` + click | Add a separate range to the selection |
 | `Ctrl+A` | Select all |
+| `Ctrl`/`Shift`+click on a row number or column letter | Select several rows or columns |
 | `Ctrl+Space` / `Shift+Space` | Select the column / the row |
 | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / cut / paste |
 | `Ctrl+Shift+V` | Paste values only |
@@ -238,7 +239,7 @@ See the CHANGELOG for the full history.
 ```bash
 npm ci
 npm run watch      # rebuilds the extension and webview bundles
-npm run pretest && node --test out/test/*.test.js   # 313 tests
+npm run pretest && node --test out/test/*.test.js   # 315 tests
 npm run release:package                              # builds sheetcraft.vsix
 ```
 
