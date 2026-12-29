@@ -1182,10 +1182,15 @@ export class ExcelPanel {
     kind: StructuralKind
     at?: number
     count?: number
+    to?: number
     /** Deletes only: several separate runs, removed as one undo step. */
     blocks?: { at?: number; count?: number }[]
   }) {
     const kind = payload?.kind
+    if (kind === "moveRows" || kind === "moveCols") {
+      this._handleMove(kind, payload)
+      return
+    }
     if (
       kind !== "insertRows" &&
       kind !== "deleteRows" &&
@@ -1264,6 +1269,63 @@ export class ExcelPanel {
 
     this._selection = []
     this._commit(edit)
+  }
+
+  /** Drag and drop of whole rows or columns; rows arrive as view rows. */
+  private _handleMove(
+    kind: "moveRows" | "moveCols",
+    payload: { at?: number; count?: number; to?: number },
+  ) {
+    const sheet = this._document.activeSheet
+    if (!sheet) return
+    if (this._filters.size > 0 || this._sort) {
+      vscode.window.showWarningMessage("Clear the sort and filters before moving rows or columns.")
+      return
+    }
+    const view = { at: Number(payload.at), count: Number(payload.count), to: Number(payload.to) }
+    if (![view.at, view.count, view.to].every((n) => Number.isInteger(n) && n >= 0) || view.count < 1) return
+
+    let { at, count, to } = view
+    let limit = sheet.colCount
+    if (kind === "moveRows") {
+      const { originalIndices } = this._processed()
+      limit = sheet.rows.length
+      const first = originalIndices[view.at]
+      const last = originalIndices[view.at + view.count - 1]
+      if (first === undefined || last === undefined) return
+      at = first
+      count = last - first + 1
+      to = originalIndices[view.to] ?? limit
+    }
+    if (at + count > limit || to > limit || (to >= at && to <= at + count)) return
+    const rows = kind === "moveRows"
+    // A merge wholly inside the block travels with it; one it cuts through can't.
+    const cut = sheet.layout.merges.some((m) => {
+      const [lo, hi] = rows ? [m.top, m.bottom] : [m.left, m.right]
+      return lo < at + count && hi >= at && (lo < at || hi >= at + count)
+    })
+    if (cut || splitsMerge(sheet.layout.merges, rows ? "insertRows" : "insertCols", to, count)) {
+      vscode.window.showErrorMessage(
+        cut
+          ? `Can't move these ${rows ? "rows" : "columns"}: they cut through merged cells. Select the whole merge or unmerge it.`
+          : "Can't drop inside merged cells.",
+      )
+      return
+    }
+
+    const edit = emptyEdit(kind === "moveRows" ? "Move rows" : "Move columns")
+    edit.structural.push({ sheetIndex: this._sheetIndex, kind, at, count, to })
+    this._selection = []
+    this._commit(edit)
+    // The moved block stays selected, as in Sheets.
+    this._panel.webview.postMessage({
+      type: "selectLines",
+      payload: {
+        axis: kind === "moveRows" ? "row" : "col",
+        at: view.to < view.at ? view.to : view.to - view.count,
+        count: view.count,
+      },
+    })
   }
 
   // ------------------------------------------------------------------- layout

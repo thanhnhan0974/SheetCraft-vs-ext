@@ -5,7 +5,7 @@
 - Runner: `node:test`. `npm run pretest` bundles `src/test/*.test.ts` with
   esbuild and aliases `vscode` to `src/test/vscodeStub.ts`. `fakePanel.ts`
   plays the webview.
-- 315 tests (159 at the fork point, plus Phase 1 regressions, `layout`, and the
+- 322 tests (159 at the fork point, plus Phase 1 regressions, `layout`, and the
   Sheets-feature batches: `numberFormat`, `references`, `fill`, `validation`,
   `conditionalFormat`, `encoding`, `calc`, `tempImages` and integration round
   trips), all passing on 2026-12-29 (run as `node --test

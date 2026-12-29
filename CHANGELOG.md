@@ -5,6 +5,24 @@ All notable changes to SheetCraft are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 1.2.3 — 2026-12-29
+
+### Added
+
+- Drag the selected row numbers or column letters to move one or several
+  adjacent rows or columns. Formulas, dropdown lists, merged cells and pictures
+  follow. A move that would cut through a merged cell is refused.
+- Drag across unselected row numbers or column letters to select several.
+
+### Fixed
+
+- Pictures now move with inserted and deleted rows and columns.
+- Saving after inserting or deleting rows or columns, or changing the layout,
+  could remove borders inside merged cells.
+- Workbooks written by openpyxl and similar tools failed to open
+  (`Cannot read properties of undefined (reading 'comments')`), could not be
+  saved (`Invalid time value`), and read their notes as empty.
+
 ## 1.2.2 — 2026-12-29
 
 ### Fixed

@@ -191,6 +191,88 @@ export function shiftFormula(
   })
 }
 
+/**
+ * A move: the block [at, at+count) goes before index `to`, both counted
+ * before the move. `to` must lie outside the block.
+ */
+export interface Move {
+  at: number
+  count: number
+  to: number
+}
+
+/** Where the block starts once moved. */
+export const movedStart = ({ at, count, to }: Move) => (to < at ? to : to - count)
+
+/** The move that puts everything back. */
+export function invertMove(move: Move): Move {
+  const { at, count, to } = move
+  return { at: movedStart(move), count, to: to < at ? at + count : at }
+}
+
+/** Where the indices lo..hi end up, as sorted runs. */
+export function moveSpans(lo: number, hi: number, move: Move): [number, number][] {
+  const { at, count, to } = move
+  const segments: [number, number, number][] =
+    to < at
+      ? [[0, to - 1, 0], [to, at - 1, count], [at, at + count - 1, to - at], [at + count, Infinity, 0]]
+      : [[0, at - 1, 0], [at, at + count - 1, to - at - count], [at + count, to - 1, -count], [to, Infinity, 0]]
+  const spans = segments
+    .map(([from, until, by]): [number, number] => [Math.max(lo, from) + by, Math.min(hi, until) + by])
+    .filter(([a, b]) => a <= b)
+    .sort((a, b) => a[0] - b[0])
+  const out: [number, number][] = []
+  for (const span of spans) {
+    const last = out[out.length - 1]
+    if (last && span[0] <= last[1] + 1) last[1] = Math.max(last[1], span[1])
+    else out.push(span)
+  }
+  return out
+}
+
+export const movedIndex = (index: number, move: Move) => moveSpans(index, index, move)[0][0]
+
+/**
+ * A range after a move. It keeps the same cells when they stay together;
+ * otherwise it behaves as a delete followed by an insert, as in Excel.
+ */
+export function moveRange(lo: number, hi: number, move: Move): [number, number] {
+  const spans = moveSpans(lo, hi, move)
+  if (spans.length === 1) return spans[0]
+  const { at, count } = move
+  let from = lo < at ? lo : Math.max(at, lo - count)
+  let until = hi >= at + count ? hi - count : Math.min(hi, at - 1)
+  const start = movedStart(move)
+  if (start <= from) from += count
+  if (start <= until) until += count
+  return [from, until]
+}
+
+/** Follow a move of rows or columns on sheet `changed`. */
+export function moveFormula(
+  formula: string,
+  own: string,
+  changed: string,
+  axis: "row" | "col",
+  move: Move,
+): string {
+  return rewrite(formula, (ref) => {
+    if ((ref.sheet ?? own).toLowerCase() !== changed.toLowerCase()) return undefined
+    const parts = ref.parts.map((p) => ({ ...p }))
+    const values = parts.map((p) => p[axis])
+    if (values.every((v) => v === undefined)) return undefined
+    if (parts.length === 1) {
+      parts[0][axis] = movedIndex((values[0] as number) - 1, move) + 1
+    } else {
+      const [a, b] = values as [number, number]
+      const [lo, hi] = moveRange(Math.min(a, b) - 1, Math.max(a, b) - 1, move)
+      parts[a <= b ? 0 : 1][axis] = lo + 1
+      parts[a <= b ? 1 : 0][axis] = hi + 1
+    }
+    return { ...ref, parts }
+  })
+}
+
 /** Point references at a sheet's new name. */
 export function renameSheetInFormula(formula: string, from: string, to: string): string {
   return rewrite(formula, (ref) =>

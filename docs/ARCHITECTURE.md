@@ -31,7 +31,7 @@ graph TD
   panel --> shell[webview/index.ts + template.ts + styles.ts<br/>HTML shell, CSP, CSS]
   doc --> parser[fileParser.ts<br/>ExcelJS / Papa → TableModel]
   doc --> writer[fileWriter.ts<br/>DirtyState → ExcelJS / CSV]
-  doc --> struct[structural.ts<br/>insert/delete rows+cols, key shifting — pure]
+  doc --> struct[structural.ts<br/>insert/delete/move rows+cols, key shifting — pure]
   doc --> refs[references.ts<br/>A1 reference shift/translate — pure]
   panel --> refs
   panel --> fill[fill.ts<br/>fill series — pure]
@@ -57,11 +57,13 @@ graph TD
 | `ExcelPanel.ts` | View state (sort, filters, selection, auto-save); serves row windows; handles every webview message; builds `DocumentEdit`s; clipboard | View row → original row via `getProcessedRows().originalIndices` |
 | `fileParser.ts` | XLSX/XLSM through ExcelJS; CSV/TSV decoded by `encoding.ts`, split into records at CRLF, LF or CR outside quotes (`splitCsvRecords`; Papa alone reads one kind of break), then parsed by Papa with delimiter and dialect sniffing (the dialect keeps the encoding, and in `rawRows` the text of lines the writer wouldn't reproduce). Reads values, styles (incl. number format, wrap, borders, notes) and layout (incl. widths, heights) | **Row 1 is data (D-06): model row `i` = sheet row `i+1`**. `TableModel.sheetOrder` lists the shown sheets once any is added, deleted or moved |
 | `fileWriter.ts` | `writeExcel` reloads the source in ExcelJS, replays the structural log, sets dirty cells (skipping one that already holds its value, unless its sheet was spliced) and styles, removes, renames, adds and orders sheets, and writes a new file; `writeCsv` regenerates the whole text with the original dialect, writing an unchanged row's original line from `rawRows`, and encodes it in the file's encoding; it refuses a lossy read | See [Save pipeline](#save-pipeline) |
-| `structural.ts` | Pure row/column insert and delete on the model, plus style, layout and dirty-key shifting and undo restore | Formula references are rewritten by `ExcelDocument` with `references.ts` |
+| `structural.ts` | Pure row/column insert, delete and move on the model, plus style, layout and dirty-key shifting and undo restore | Formula references are rewritten by `ExcelDocument` with `references.ts` |
 | `references.ts` | Finds A1 references in formula text and shifts them (insert/delete), translates them (copy/fill), renames or breaks them (sheet rename/delete) | Leaves strings and structured references alone |
 | `numberFormat.ts` | Renders Excel number-format codes (number, percent, currency, scientific, dates, times); fractions fall back to the raw number | Used by `formatCellDisplay` |
+| `readXlsx.ts` | Loads `.xlsx` for parser and writer, first renaming comment, VML and table parts that sit where ExcelJS won't look, wrapping plain notes in a run and dropping unreadable document dates | In memory only; uses jszip |
+| `webview/client/drag.ts` | Header drag: selects a range, or moves the selected block (`structural` with `moveRows`/`moveCols`, `at`, `count`, `to`; the host answers `selectLines`) | |
 | `calc.ts` | Computes formulas with fast-formula-parser for those with no cached result or reading a changed cell, in dependency order; results live in `computedResults` (read through `resultOf`) | Display only. Adds MAX, MIN, COUNTA, COUNTIFS, SUMIFS, MATCH, TEXTJOIN; unresolvable ones keep the cached result or show `#NAME?`, `#REF!`, `#ERROR!` |
-| `images.ts` | Reads a sheet's embedded PNG/JPEG/GIF with their anchors, as data URLs | Read-only; anchors don't move on structural edits |
+| `images.ts` | Reads a sheet's embedded PNG/JPEG/GIF with their anchors, as data URLs | Anchors follow moved, inserted and deleted rows/columns; undo restores them; `writeExcel` writes the model's positions |
 | `tempImages.ts` | Temporary copies for View Image: removed when the tab closes, on deactivate, and (if a day old) on the next start | |
 | `fill.ts` | Fill series: two or more numbers continue their step, anything else repeats | Used by the fill handle, Ctrl+D, Ctrl+R |
 | `encoding.ts` | Decodes CSV/TSV bytes (BOM, valid UTF-8, then `files.encoding`, Japanese by kana, Windows 1252) with `TextDecoder` (Windows 1258 then NFC-composed), and encodes them back through a table inverted from the decoder, splitting letter-plus-marks clusters the table lacks | No dependency. Unencodable characters throw rather than vanish. Characters a legacy encoding lists twice are written at the code WHATWG and Windows use, so a file using the other copy (NEC row 13 in Shift JIS, for example) changes those bytes, not the text |
@@ -190,8 +192,8 @@ marked dirty, so undoing back to the original state still leaves the document
 
 `node:test` with esbuild bundles. `vscode` is aliased to
 `src/test/vscodeStub.ts`, and `fakePanel.ts` simulates a webview. There are
-315 tests across `activation`, `calc`, `clipboardHtml`, `conditionalFormat`, `encoding`, `fill`, `grid`, `integration`, `integrity`, `layout`,
-`numberFormat`, `paste`, `references`, `roundtrip`, `structural`, `tempImages`, `validation` and `webviewCsp`. There is **no** real-VS-Code or browser test of
+322 tests across `activation`, `calc`, `clipboardHtml`, `conditionalFormat`, `encoding`, `fill`, `grid`, `integration`, `integrity`, `layout`,
+`move`, `numberFormat`, `paste`, `readXlsx`, `references`, `roundtrip`, `structural`, `tempImages`, `validation` and `webviewCsp`. There is **no** real-VS-Code or browser test of
 the webview client (rendering, keyboard, mouse).
 
 ## Dependency notes

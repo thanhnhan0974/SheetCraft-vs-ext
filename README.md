@@ -150,6 +150,8 @@ override in the toolbar's ⋯ menu.
 | `Ctrl`/`Cmd` + click | Add a separate range to the selection |
 | `Ctrl+A` | Select all |
 | `Ctrl`/`Shift`+click on a row number or column letter | Select several rows or columns |
+| Drag across row numbers or column letters | Select several rows or columns |
+| Drag a selected row number or column letter | Move those rows or columns |
 | `Ctrl+Space` / `Shift+Space` | Select the column / the row |
 | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` | Copy / cut / paste |
 | `Ctrl+Shift+V` | Paste values only |
@@ -202,8 +204,9 @@ To open a file as raw text instead, right-click it and choose
 - Formula results are calculated **for display only**; the file keeps the
   result Excel cached. Unsupported functions and defined names keep that
   cached result (which may be out of date after an edit), or show `#NAME?`.
-- Pictures are view-only and don't move with inserted or deleted rows and
-  columns. Charts and shapes aren't shown.
+- Pictures are view-only. They follow the cell under their top-left corner
+  when rows and columns are moved, inserted or deleted, but aren't resized.
+  Charts and shapes aren't shown.
 - Inserting or deleting rows and columns rewrites formulas and moves
   conditional formats, but **not defined names, data-validation ranges or
   charts**. It is unavailable while a sort or filter is active.
@@ -239,7 +242,7 @@ See the CHANGELOG for the full history.
 ```bash
 npm ci
 npm run watch      # rebuilds the extension and webview bundles
-npm run pretest && node --test out/test/*.test.js   # 315 tests
+npm run pretest && node --test out/test/*.test.js   # 322 tests
 npm run release:package                              # builds sheetcraft.vsix
 ```
 

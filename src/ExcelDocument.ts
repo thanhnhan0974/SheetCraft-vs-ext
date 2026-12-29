@@ -15,7 +15,7 @@ import {
   isFormula,
 } from "./model"
 import { recalculate } from "./calc"
-import { renameSheetInFormula, shiftFormula } from "./references"
+import { renameSheetInFormula, shiftFormula, moveFormula, moveSpans, movedIndex, movedStart } from "./references"
 import { DirtyState, dirtyKey, emptyDirtyState, writeFile } from "./fileWriter"
 import {
   StructuralOp,
@@ -23,7 +23,10 @@ import {
   invertStructural,
   restoreRemoved,
   shiftDirtyKeys,
+  moveDirtyKeys,
+  moveOf,
 } from "./structural"
+import { shiftImages } from "./images"
 
 export interface CellPatch {
   sheetIndex: number
@@ -362,32 +365,47 @@ export class ExcelDocument implements vscode.CustomDocument {
     // a merge or group that sat inside a deleted band.
     sheet.layout = restoreLayout ? cloneLayout(restoreLayout) : (target.layout ?? sheet.layout)
 
+    const move = op.kind === "moveRows" || op.kind === "moveCols" ? moveOf(op) : undefined
     const axis =
-      op.kind === "insertRows" || op.kind === "deleteRows" ? "row" : "col"
+      op.kind === "insertRows" || op.kind === "deleteRows" || op.kind === "moveRows" ? "row" : "col"
     const delta =
       op.kind === "insertRows" || op.kind === "insertCols" ? op.count : -op.count
+
+    // Undo restores the pictures for the same reason as the layout.
+    if (restoreLayout) sheet.images = op.imagesBefore
+    else if (sheet.images) {
+      op.imagesBefore ??= sheet.images
+      const last = Math.max((axis === "row" ? sheet.rows.length : sheet.colCount) - 1, 0)
+      sheet.images = shiftImages(sheet.images, axis, (line) => {
+        if (move) return movedIndex(line, move)
+        // One anchored in a deleted band stays at the cut, inside the grid.
+        return line < op.at ? line : Math.min(Math.max(op.at, line + delta), last)
+      })
+    }
 
     // CSV lines keep their original field counts alongside their rows.
     const counts = this._model.csvDialect?.fieldCounts
     if (counts && axis === "row") {
-      if (delta > 0) counts.splice(op.at, 0, ...new Array<undefined>(delta).fill(undefined))
+      if (move) counts.splice(movedStart(move), 0, ...counts.splice(move.at, move.count))
+      else if (delta > 0) counts.splice(op.at, 0, ...new Array<undefined>(delta).fill(undefined))
       else counts.splice(op.at, -delta)
     }
 
-    this._dirty.cells = shiftDirtyKeys(
-      this._dirty.cells,
-      op.sheetIndex,
-      axis,
-      op.at,
-      delta,
-    )
-    this._dirty.styles = shiftDirtyKeys(
-      this._dirty.styles,
-      op.sheetIndex,
-      axis,
-      op.at,
-      delta,
-    )
+    const follow = (keys: Set<string>) =>
+      move
+        ? moveDirtyKeys(keys, op.sheetIndex, axis, move)
+        : shiftDirtyKeys(keys, op.sheetIndex, axis, op.at, delta)
+    this._dirty.cells = follow(this._dirty.cells)
+    this._dirty.styles = follow(this._dirty.styles)
+
+    // Dropdowns travel with their cells on a move. Inserts and deletes leave them.
+    if (move) {
+      sheet.validations = sheet.validations?.flatMap((rule) =>
+        axis === "col"
+          ? [{ ...rule, col: movedIndex(rule.col, move) }]
+          : moveSpans(rule.top, rule.bottom, move).map(([top, bottom]) => ({ ...rule, top, bottom })),
+      )
+    }
 
     // Undoing a delete re-opens a blank band, so the restored values have to be
     // written back explicitly or the file keeps empty rows there.
@@ -406,6 +424,7 @@ export class ExcelDocument implements vscode.CustomDocument {
       kind: op.kind,
       at: op.at,
       count: op.count,
+      to: op.to,
     })
 
     // A delete only discovers what it removed when it runs, so hand that back
@@ -418,7 +437,9 @@ export class ExcelDocument implements vscode.CustomDocument {
     // shifted back.
     if (!restoreLayout) {
       op.formulasBefore = this._rewriteFormulas((formula, own) =>
-        shiftFormula(formula, own, sheet.name, axis, op.at, delta),
+        move
+          ? moveFormula(formula, own, sheet.name, axis, move)
+          : shiftFormula(formula, own, sheet.name, axis, op.at, delta),
       )
     }
     // ExcelJS moves a shared formula's clones without their master address,

@@ -473,6 +473,9 @@ td.row-header {
 
 tr.spacer td { border: none; padding: 0; background: var(--bg); }
 
+/* Where a dragged block of rows or columns will land. */
+.drop-line { position: fixed; z-index: 1000; pointer-events: none; background: var(--vscode-focusBorder, #1a73e8); }
+
 /* ------------------------------------------------------------------ resizers */
 
 .col-resizer {

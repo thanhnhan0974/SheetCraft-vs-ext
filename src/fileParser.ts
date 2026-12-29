@@ -2,6 +2,7 @@
 import * as fs from "fs"
 import * as path from "path"
 import ExcelJS from "exceljs"
+import { readXlsx } from "./readXlsx"
 import { SheetImage, readImages } from "./images"
 import Papa from "papaparse"
 import {
@@ -345,7 +346,7 @@ function readLayout(worksheet: ExcelJS.Worksheet, rowCount: number, colCount: nu
 export async function parseExcel(filePath: string): Promise<TableModel> {
   const mtimeMs = statMtime(filePath)
   const workbook = new ExcelJS.Workbook()
-  await workbook.xlsx.readFile(filePath)
+  await readXlsx(workbook, filePath)
 
   const sheets: SheetModel[] = []
   const defaultFont = guessDefaultFont(workbook)

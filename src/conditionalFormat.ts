@@ -201,7 +201,13 @@ export function shiftConditionalFormats(
   delta: number,
 ): ConditionalFormat[] {
   // "" for both names: unprefixed references are this sheet's own.
-  const shift = (text: string) => shiftFormula(text, "", "", axis, at, delta)
+  return mapConditionalFormats(formats, (text) => shiftFormula(text, "", "", axis, at, delta))
+}
+
+export function mapConditionalFormats(
+  formats: readonly ConditionalFormat[],
+  shift: (text: string) => string,
+): ConditionalFormat[] {
   const out: ConditionalFormat[] = []
   for (const format of formats) {
     const ref = format.ref

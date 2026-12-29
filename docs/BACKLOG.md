@@ -138,7 +138,11 @@ by the user (verification pending on 2026-12-28).
 the user.
 1.2.2 (2026-12-29) fixes Ctrl/Shift selection of rows and columns and makes a
 copy keep its formatting more reliably (not reproduced in real VS Code; to be
-confirmed by the user). Not yet published.
+confirmed by the user). Published by the user.
+1.2.3 (2026-12-29) adds moving rows and columns by dragging, opens openpyxl
+workbooks, keeps borders inside merged cells and moves pictures with their
+cells; checked on a copy of a real file, not yet in real VS Code. Not yet
+published.
 
 ## Phase 3: Save engine
 

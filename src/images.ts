@@ -1,6 +1,6 @@
 /**
  * Pictures embedded in a sheet, for display. The file's own drawing is what
- * gets saved (ExcelJS carries it over), so this is read-only.
+ * gets saved (ExcelJS carries it over); only its position is ever changed.
  */
 import type ExcelJS from "exceljs"
 
@@ -13,6 +13,8 @@ export interface ImageAnchor {
 }
 
 export interface SheetImage {
+  /** Position among the worksheet's pictures, to find it again when saving. */
+  index: number
   from: ImageAnchor
   /** Stretches to this anchor; without it, `width` x `height` applies. */
   to?: ImageAnchor
@@ -36,7 +38,7 @@ const anchor = (raw: RawAnchor): ImageAnchor => ({
 
 export function readImages(workbook: ExcelJS.Workbook, worksheet: ExcelJS.Worksheet): SheetImage[] {
   const images: SheetImage[] = []
-  for (const { imageId, range } of worksheet.getImages()) {
+  for (const [index, { imageId, range }] of worksheet.getImages().entries()) {
     const media = workbook.getImage(Number(imageId))
     const mime = media && MIME[media.extension]
     const { tl, br, ext } = range as unknown as {
@@ -46,10 +48,39 @@ export function readImages(workbook: ExcelJS.Workbook, worksheet: ExcelJS.Worksh
     }
     if (!mime || !media.buffer || !tl || (!br && !ext)) continue
     images.push({
+      index,
       from: anchor(tl),
       ...(br ? { to: anchor(br) } : { width: ext!.width, height: ext!.height }),
       src: `data:${mime};base64,${Buffer.from(media.buffer as ArrayBuffer).toString("base64")}`,
     })
   }
   return images
+}
+
+/**
+ * A picture follows the line its top-left corner is on, and keeps its span.
+ * `lineOf` says where that line went.
+ */
+export function shiftImages(images: SheetImage[], axis: "row" | "col", lineOf: (line: number) => number): SheetImage[] {
+  return images.map((image) => {
+    const at = lineOf(image.from[axis])
+    const from = { ...image.from, [axis]: at }
+    const to = image.to && { ...image.to, [axis]: at + image.to[axis] - image.from[axis] }
+    return { ...image, from, to }
+  })
+}
+
+/** Put the worksheet's own anchors, which are what gets saved, where the model has them. */
+export function placeImages(worksheet: ExcelJS.Worksheet, images: SheetImage[]) {
+  const media = worksheet.getImages()
+  for (const { index, from, to } of images) {
+    const { tl, br } = (media[index]?.range ?? {}) as unknown as { tl?: RawAnchor; br?: RawAnchor }
+    if (!tl) continue
+    tl.nativeRow = from.row
+    tl.nativeCol = from.col
+    if (br && to) {
+      br.nativeRow = to.row
+      br.nativeCol = to.col
+    }
+  }
 }

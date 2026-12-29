@@ -102,7 +102,7 @@ export function layout(payload: Record<string, unknown>) {
 type Block = { at: number; count: number }
 
 /** The fully selected rows or columns, as sorted runs that don't touch. */
-function selectedBlocks(axis: "row" | "col"): Block[] {
+export function selectedBlocks(axis: "row" | "col"): Block[] {
   const last = (axis === "row" ? state.colCount : state.totalRows) - 1
   const spans = state.ranges
     .map((r) => {

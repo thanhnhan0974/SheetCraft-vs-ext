@@ -15,14 +15,18 @@
  * Kept free of `vscode` so the index arithmetic can be unit tested directly.
  */
 
+import type { SheetImage } from "./images"
 import { CellStyle, CellValue, MergeRange, SheetLayout } from "./model"
-import { shiftConditionalFormats } from "./conditionalFormat"
+import { mapConditionalFormats, shiftConditionalFormats } from "./conditionalFormat"
+import { Move, invertMove, moveFormula, moveRange, movedIndex } from "./references"
 
 export type StructuralKind =
   | "insertRows"
   | "deleteRows"
   | "insertCols"
   | "deleteCols"
+  | "moveRows"
+  | "moveCols"
 
 export interface StructuralOp {
   sheetIndex: number
@@ -30,6 +34,8 @@ export interface StructuralOp {
   /** Zero-based model index: row 0 is sheet row 1, column 0 is column A. */
   at: number
   count: number
+  /** Moves only: the block goes before this index, counted before the move. */
+  to?: number
   /** Content removed by a delete, kept so undo can put it back. */
   removedRows?: CellValue[][]
   /** Removed styles, keyed "rowOffset,colOffset" within the removed block. */
@@ -40,6 +46,8 @@ export interface StructuralOp {
    * shifting back.
    */
   layoutBefore?: SheetLayout
+  /** Picture positions before the op, restored by undo like the layout. */
+  imagesBefore?: SheetImage[]
   /** Formulas the op rewrote, with their text before, in post-op positions. */
   formulasBefore?: { sheetIndex: number; row: number; col: number; before: CellValue }[]
 }
@@ -124,6 +132,68 @@ export function shiftDirtyKeys(
   return next
 }
 
+export const moveOf = (op: StructuralOp): Move => ({ at: op.at, count: op.count, to: op.to ?? op.at })
+
+function moveItems<T>(items: T[], { at, count, to }: Move): void {
+  const block = items.splice(at, count)
+  items.splice(to < at ? to : to - count, 0, ...block)
+}
+
+/** Dirty-cell keys follow a move, like shiftDirtyKeys for an insert or delete. */
+export function moveDirtyKeys(
+  keys: Set<string>,
+  sheetIndex: number,
+  axis: "row" | "col",
+  move: Move,
+): Set<string> {
+  const next = new Set<string>()
+  keys.forEach((key) => {
+    const colon = key.indexOf(":")
+    if (Number(key.slice(0, colon)) !== sheetIndex) {
+      next.add(key)
+      return
+    }
+    const { row, col } = parseStyleKey(key.slice(colon + 1))
+    next.add(
+      axis === "row"
+        ? `${sheetIndex}:${movedIndex(row, move)},${col}`
+        : `${sheetIndex}:${row},${movedIndex(col, move)}`,
+    )
+  })
+  return next
+}
+
+function moveLayout(layout: SheetLayout, axis: "row" | "col", move: Move): SheetLayout {
+  const isRow = axis === "row"
+  const set = (s: Set<number>) => new Set([...s].map((i) => movedIndex(i, move)))
+  const map = (m: Map<number, number>) => new Map([...m].map(([i, v]) => [movedIndex(i, move), v]))
+  let filter = layout.filter
+  if (filter) {
+    if (isRow) filter = { ...filter, top: movedIndex(filter.top, move) }
+    else {
+      const [left, right] = moveRange(filter.left, filter.right, move)
+      filter = { ...filter, left, right }
+    }
+  }
+  return {
+    ...layout,
+    filter,
+    merges: layout.merges.map((merge) => {
+      const [start, end] = moveRange(...mergeSpan(merge, isRow), move)
+      return isRow ? { ...merge, top: start, bottom: end } : { ...merge, left: start, right: end }
+    }),
+    rowLevels: isRow ? map(layout.rowLevels) : layout.rowLevels,
+    hiddenRows: isRow ? set(layout.hiddenRows) : layout.hiddenRows,
+    rowHeights: isRow ? map(layout.rowHeights) : layout.rowHeights,
+    colLevels: isRow ? layout.colLevels : map(layout.colLevels),
+    hiddenCols: isRow ? layout.hiddenCols : set(layout.hiddenCols),
+    colWidths: isRow ? layout.colWidths : map(layout.colWidths),
+    conditionalFormats: mapConditionalFormats(layout.conditionalFormats, (text) =>
+      moveFormula(text, "", "", axis, move),
+    ),
+  }
+}
+
 function blankRow(width: number): CellValue[] {
   return new Array(width).fill(null)
 }
@@ -140,6 +210,22 @@ export function applyStructural(
 ): StructuralOp {
   const width = target.colCount
   const result: StructuralOp = { ...op }
+
+  if (op.kind === "moveRows" || op.kind === "moveCols") {
+    const axis = op.kind === "moveRows" ? "row" : "col"
+    const move = moveOf(op)
+    if (axis === "row") moveItems(target.rows, move)
+    else target.rows.forEach((row) => moveItems(row, move))
+    target.styles = new Map(
+      [...target.styles].map(([key, style]) => {
+        const { row, col } = parseStyleKey(key)
+        const moved = axis === "row" ? `${movedIndex(row, move)},${col}` : `${row},${movedIndex(col, move)}`
+        return [moved, style]
+      }),
+    )
+    if (target.layout) target.layout = moveLayout(target.layout, axis, move)
+    return result
+  }
 
   switch (op.kind) {
     case "insertRows": {
@@ -308,6 +394,9 @@ export function splitsMerge(
 /** The operation that reverses `op`, including restoring removed content. */
 export function invertStructural(op: StructuralOp): StructuralOp {
   switch (op.kind) {
+    case "moveRows":
+    case "moveCols":
+      return { ...op, ...invertMove(moveOf(op)) }
     case "insertRows":
       return { ...op, kind: "deleteRows" }
     case "deleteRows":

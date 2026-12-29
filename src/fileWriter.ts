@@ -3,8 +3,11 @@ import * as fs from "fs"
 import * as path from "path"
 import ExcelJS from "exceljs"
 import { TableModel, CsvDialect, SheetModel, encodeCsvRow, noteText, readCellValue, sheetOrder } from "./fileParser"
+import { readXlsx } from "./readXlsx"
 import { encodeText, encodingLabel } from "./encoding"
-import { StructuralOp } from "./structural"
+import { StructuralOp, moveOf } from "./structural"
+import { placeImages } from "./images"
+import { Move, movedIndex } from "./references"
 import {
   CellStyle,
   CellValue,
@@ -277,6 +280,12 @@ function applyStructuralToWorksheet(
   const blanks = Array.from({ length: op.count }, () => [] as unknown[])
 
   switch (op.kind) {
+    case "moveRows":
+      moveOnWorksheet(worksheet, "row", moveOf(op))
+      break
+    case "moveCols":
+      moveOnWorksheet(worksheet, "col", moveOf(op))
+      break
     case "insertRows":
       worksheet.spliceRows(op.at + 1, 0, ...blanks)
       break
@@ -292,11 +301,73 @@ function applyStructuralToWorksheet(
   }
 }
 
-type MergeList = Record<string, unknown>
+/**
+ * ExcelJS has no move, so every cell between the block and its destination is
+ * lifted with its style, note and link, then put down at its new address.
+ * Formulas are left blank here: all of them on this sheet are dirty and are
+ * written from the model afterwards. Heights, widths and merges come from
+ * applyLayout.
+ */
+function moveOnWorksheet(worksheet: ExcelJS.Worksheet, axis: "row" | "col", move: Move) {
+  type Raw = { model: ExcelJS.CellModel; _comment?: unknown }
+  const from = Math.min(move.at, move.to) + 1
+  const until = Math.max(move.at + move.count, move.to)
+  const lines = axis === "row" ? Math.max(worksheet.columnCount, 1) : worksheet.rowCount
+  const at = (line: number, cross: number) =>
+    (axis === "row" ? worksheet.getCell(line, cross) : worksheet.getCell(cross, line)) as unknown as Raw & { address: string }
+  const header = (line: number) =>
+    (axis === "row" ? worksheet.getRow(line) : worksheet.getColumn(line)) as unknown as { style?: object }
+
+  const lifted: { line: number; style?: object; cells: ExcelJS.CellModel[] }[] = []
+  for (let line = from; line <= until; line++) {
+    const cells: ExcelJS.CellModel[] = []
+    for (let cross = 1; cross <= lines; cross++) cells.push({ ...at(line, cross).model })
+    lifted.push({ line, style: header(line).style, cells })
+  }
+  for (const { line, style, cells } of lifted) {
+    const target = movedIndex(line - 1, move) + 1
+    header(target).style = style ?? {}
+    cells.forEach((model, i) => {
+      const cell = at(target, i + 1)
+      const formula = model.type === ExcelJS.ValueType.Formula
+      cell._comment = undefined // the model setter only ever adds a note
+      cell.model = {
+        ...model,
+        address: cell.address,
+        ...(formula ? { type: ExcelJS.ValueType.Null, value: undefined } : {}),
+      } as unknown as ExcelJS.CellModel
+    })
+  }
+
+  const validations = (worksheet as unknown as { dataValidations?: { model: Record<string, unknown> } })
+    .dataValidations
+  if (!validations) return
+  validations.model = Object.fromEntries(
+    Object.entries(validations.model).map(([key, rule]) => {
+      const m = /^([A-Z]+)(\d+)$/.exec(key)
+      if (!m) return [key, rule]
+      const col = [...m[1]].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0)
+      const row = Number(m[2])
+      return axis === "row"
+        ? [`${m[1]}${movedIndex(row - 1, move) + 1}`, rule]
+        : [`${getColumnLetter(movedIndex(col - 1, move))}${row}`, rule]
+    }),
+  )
+}
 
 function unmergeAll(worksheet: ExcelJS.Worksheet) {
-  const masters = Object.keys((worksheet as unknown as { _merges: MergeList })._merges)
-  for (const address of masters) worksheet.unMergeCells(address)
+  type Box = { top: number; left: number; bottom: number; right: number }
+  const merges = (worksheet as unknown as { _merges: Record<string, Box> })._merges
+  for (const [address, box] of Object.entries(merges)) {
+    const cells: ExcelJS.Cell[] = []
+    for (let r = box.top; r <= box.bottom; r++) {
+      for (let c = box.left; c <= box.right; c++) cells.push(worksheet.getCell(r, c))
+    }
+    // Unmerging gives covered cells the master's style, losing their borders.
+    const styles = cells.map((cell) => cell.style)
+    worksheet.unMergeCells(address)
+    cells.forEach((cell, i) => (cell.style = styles[i]))
+  }
 }
 
 function filterRef(worksheet: ExcelJS.Worksheet): string | undefined {
@@ -446,7 +517,7 @@ export async function writeExcel(
 
   if (canPatch) {
     workbook = new ExcelJS.Workbook()
-    await workbook.xlsx.readFile(base)
+    await readXlsx(workbook, base)
 
     // ExcelJS splices move merged cells but not the sheet's merge list, which
     // then saves merges in the wrong place or drops them. So unmerge, splice
@@ -473,6 +544,11 @@ export async function writeExcel(
       const sheet = model.sheets[sheetIndex]
       if (worksheet && sheet) applyLayout(worksheet, sheet)
     }
+
+    model.sheets.forEach((sheet, sheetIndex) => {
+      const worksheet = sheet.images && findWorksheet(workbook, model, sheetIndex)
+      if (worksheet) placeImages(worksheet, sheet.images!)
+    })
 
     const spliced = new Set(structural.map((op) => op.sheetIndex))
     for (const key of dirty.cells) {

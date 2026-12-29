@@ -15,6 +15,7 @@ import {
   state,
   vscode,
 } from "./state"
+import { beginHeaderDrag, selectLines } from "./drag"
 import {
   dom,
   ensureWindow,
@@ -97,6 +98,11 @@ window.addEventListener("message", (event) => {
       case "activeCell":
         handleActiveCell(message.payload as ActiveCellPayload | null)
         break
+      case "selectLines": {
+        const lines = message.payload as { axis: "row" | "col"; at: number; count: number }
+        selectLines(lines.axis, lines.at, lines.count)
+        break
+      }
       case "findResults":
         handleFindResults(message.payload as FindResultsPayload)
         break
@@ -558,14 +564,15 @@ dom.grid.addEventListener("mousedown", (event) => {
     return
   }
 
+  if (event.button !== 0) return
   const rowHeader = target.closest<HTMLElement>("td.row-header")
   if (rowHeader) {
-    selectRow(Number(rowHeader.dataset.row), event.shiftKey, event.ctrlKey || event.metaKey)
+    beginHeaderDrag("row", Number(rowHeader.dataset.row), event)
     return
   }
 
   const header = target.closest<HTMLElement>("th[data-col]")
-  if (header) selectColumn(Number(header.dataset.col), event.shiftKey, event.ctrlKey || event.metaKey)
+  if (header) beginHeaderDrag("col", Number(header.dataset.col), event)
 })
 
 dom.grid.addEventListener("contextmenu", (event) => {

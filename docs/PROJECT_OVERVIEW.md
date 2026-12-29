@@ -13,7 +13,7 @@ It is not a full Excel replacement.
 | | |
 |---|---|
 | Based on | Excel Lite 2.1.3 (Apache-2.0); see `NOTICE` |
-| Status | Independently maintained as **SheetCraft** (`NoTeNo.sheetcraft`), version 1.2.2 (1.0.0 first released 2026-12-16; D-01, D-02). Repository: https://github.com/thanhnhan0974/SheetCraft-vs-ext. 1.2.1 was published by the user on 2026-12-28; not on Open VSX |
+| Status | Independently maintained as **SheetCraft** (`NoTeNo.sheetcraft`), version 1.2.3 (1.0.0 first released 2026-12-16; D-01, D-02). Repository: https://github.com/thanhnhan0974/SheetCraft-vs-ext. 1.2.1 and 1.2.2 were published by the user; 1.2.3 is packaged, not yet published; not on Open VSX |
 | License | Apache-2.0, kept. Upstream attribution is in `README.md` (Credits), `NOTICE` and `CHANGELOG.md`; modified upstream source files carry a first-line change notice (Apache-2.0 §4(b)) |
 
 ## Target users
@@ -36,7 +36,7 @@ It is not a full Excel replacement.
 | `.xls` (BIFF) | Refused with a message | – | Out of scope |
 | `.ods`, `.xlsb`, `.numbers` | No | No | Out of scope |
 
-## Current capabilities (verified, 1.2.2)
+## Current capabilities (verified, 1.2.3)
 
 - Virtualised grid (vertical only) with multi-sheet tabs; sheets can be added,
   renamed, duplicated, deleted, moved, hidden and coloured.
@@ -54,6 +54,8 @@ It is not a full Excel replacement.
 - Find and replace on one or all sheets, with replace-all as one undo step.
 - Insert/delete rows and columns with formula references rewritten on every
   sheet, blocked while sorted or filtered.
+- Rows and columns moved by dragging their headers; refused when the move would
+  cut through a merged cell.
 - Copy, cut and paste as TSV (plus an HTML table for Sheets and Excel); inside
   the editor, copy keeps formulas and formats. Fill handle, `Ctrl+D`/`Ctrl+R`.
 - CSV/TSV in any common text encoding, detected on open, written back in the
@@ -65,7 +67,8 @@ It is not a full Excel replacement.
 - Formula results calculated for display (fast-formula-parser), with a hover
   explanation on error values.
 - A multi-line cell editor and formula bar (`Alt+Enter`).
-- Embedded PNG/JPEG/GIF pictures, view-only, openable in a tab.
+- Embedded PNG/JPEG/GIF pictures, view-only, openable in a tab; they follow their
+  cell when rows and columns change.
 
 Not available yet: a patch-based `.xlsx` save that keeps VBA, charts and
 unknown parts (D-03, D-12), and horizontal virtualisation.

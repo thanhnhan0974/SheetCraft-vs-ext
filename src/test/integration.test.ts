@@ -401,7 +401,8 @@ describe("end-to-end: clipboard", () => {
     panel.send("openImage", { id: "0:0" })
     panel.send("openImage", { id: "9:9" })
     const opens = () => harness.executedCommands.filter((c) => c.command === "vscode.open")
-    for (let i = 0; i < 100 && opens().length === 0; i++) await flush()
+    // The picture is written to disk first, so wait by time, not by turns.
+    for (let i = 0; i < 300 && opens().length === 0; i++) await new Promise((done) => setTimeout(done, 10))
     const opened = opens()
     assert.equal(opened.length, 1)
     const file = (opened[0].args[0] as { fsPath: string }).fsPath

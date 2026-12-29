@@ -4,7 +4,7 @@ Instructions for Claude Code sessions in this repository.
 
 ## Project
 
-**SheetCraft** (`NoTeNo.sheetcraft`, version 1.2.2), based on
+**SheetCraft** (`NoTeNo.sheetcraft`, version 1.2.3), based on
 Excel Lite 2.1.3 (Apache-2.0, see `NOTICE`). It is a VS Code custom editor for
 `.xlsx`, `.xlsm`, `.csv` and `.tsv`, evolving toward a fuller spreadsheet
 editor with Google Sheets as the UX reference. Scope and boundaries:
@@ -54,6 +54,9 @@ virtualised table. Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **XLSX saves are not byte patches.** `writeExcel` re-serialises the whole
   package through ExcelJS, which drops VBA, unknown parts and probably charts.
   Don't repeat the README's "survives byte for byte" claim.
+- Always load `.xlsx` through `readXlsx`: ExcelJS finds comments and tables
+  only by Excel's own relative paths and reads plain `<t>` notes as empty
+  (openpyxl files), so they are normalised in memory first.
 - ExcelJS merged covered cells proxy to the master: reads duplicate the value,
   and writes overwrite the master.
 - ExcelJS shared-formula clones expose the master's **address** in
@@ -61,6 +64,10 @@ virtualised table. Full detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - Structural ops rewrite formula references on every sheet (REF-01,
   `references.ts`) and keep `formulasBefore` for exact undo. They do **not**
   rewrite defined names, validation ranges or charts (conditional formats do move).
+- `moveRows`/`moveCols` are a permutation (`moveSpans`): a range that can't
+  stay together behaves as cut then insert, and dropdown lists move too.
+  ExcelJS has no move, so `moveOnWorksheet` re-places cell models. Unmerging
+  must restore covered cells' styles (`unmergeAll`), or borders are lost.
 - Sheets are never removed from `model.sheets`: delete/add/move change
   `model.sheetOrder`, so sheet indices in history and dirty keys stay valid.
   `originalName` is the name on disk ("" when the file lacks the sheet) and
